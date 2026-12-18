@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Management System</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f4f9;
+    color: #202b45;
+}
+
+header {
+    background: linear-gradient(135deg, #172554, #2563eb);
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+main {
+    max-width: 1000px;
+    width: 92%;
+    margin: 30px auto;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #0001;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ccd4e0;
+    border-radius: 7px;
+}
+
+button {
+    padding: 11px 16px;
+    margin: 5px 3px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+.delete {
+    background: #dc2626;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    min-width: 650px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #eaf0ff;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+#message {
+    color: #2563eb;
+}
+
+@media(max-width:600px) {
+    .card {
+        padding: 15px;
+    }
+    header h1 {
+        font-size: 23px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎓 Student Management System</h1>
+    <p>Manage Student Records Easily</p>
+</header>
+
+<main>
+
+<section class="card">
+    <h2 id="formTitle">Add New Student</h2>
+
+    <form id="studentForm">
+        <input type="text" id="name"
+        placeholder="Student Name" required>
+
+        <input type="email" id="email"
+        placeholder="Email Address" required>
+
+        <input type="text" id="course"
+        placeholder="Course" required>
+
+        <input type="text" id="department"
+        placeholder="Department" required>
+
+        <button type="submit" id="submitBtn">
+            Add Student
+        </button>
+
+        <button type="button" id="cancelBtn" hidden>
+            Cancel
+        </button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Student Records</h2>
+
+    <input type="search" id="search"
+    placeholder="Search students...">
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Course</th>
+                    <th>Department</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="studentList"></tbody>
+        </table>
+    </div>
+
+    <p id="message"></p>
+</section>
+
+</main>
+
+<script>
+let students = JSON.parse(
+    localStorage.getItem("students") || "[]"
+);
+
+let editingId = null;
+
+const form = document.getElementById("studentForm");
+const list = document.getElementById("studentList");
+const search = document.getElementById("search");
+const message = document.getElementById("message");
+
+function saveStudents() {
+    localStorage.setItem(
+        "students",
+        JSON.stringify(students)
+    );
+}
+
+function displayStudents() {
+    list.replaceChildren();
+
+    const keyword = search.value.toLowerCase();
+
+    const filtered = students.filter(student =>
+        Object.values(student).some(value =>
+            String(value).toLowerCase().includes(keyword)
+        )
+    );
+
+    if (filtered.length === 0) {
+        const row = list.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 6;
+        cell.textContent = "No student records found.";
+        return;
+    }
+
+    filtered.forEach(student => {
+        const row = list.insertRow();
+
+        [
+            student.id,
+            student.name,
+            student.email,
+            student.course,
+            student.department
+        ].forEach(value => {
+            row.insertCell().textContent = value;
+        });
+
+        const actions = row.insertCell();
+
+        const edit = document.createElement("button");
+        edit.textContent = "Edit";
+        edit.onclick = () => editStudent(student.id);
+
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.className = "delete";
+        remove.onclick = () => deleteStudent(student.id);
+
+        actions.append(edit, remove);
+    });
+}
+
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const student = {
+        name: document.getElementById("name").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        course: document.getElementById("course").value.trim(),
+        department: document.getElementById("department").value.trim()
+    };
+
+    if (editingId !== null) {
+        const index = students.findIndex(
+            s => s.id === editingId
+        );
+
+        students[index] = {
+            ...student,
+            id: editingId
+        };
+
+        message.textContent = "Student updated successfully!";
+    } else {
+        student.id = Date.now();
+        students.push(student);
+        message.textContent = "Student added successfully!";
+    }
+
+    saveStudents();
+    resetForm();
+    displayStudents();
+});
+
+function editStudent(id) {
+    const student = students.find(s => s.id === id);
+
+    editingId = id;
+
+    document.getElementById("name").value = student.name;
+    document.getElementById("email").value = student.email;
+    document.getElementById("course").value = student.course;
+    document.getElementById("department").value = student.department;
+
+    document.getElementById("formTitle").textContent = "Edit Student";
+    document.getElementById("submitBtn").textContent = "Update Student";
+    document.getElementById("cancelBtn").hidden = false;
+
+    window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function deleteStudent(id) {
+    if (confirm("Delete this student?")) {
+        students = students.filter(s => s.id !== id);
+        saveStudents();
+        displayStudents();
+        message.textContent = "Student deleted successfully!";
+    }
+}
+
+function resetForm() {
+    form.reset();
+    editingId = null;
+
+    document.getElementById("formTitle").textContent = "Add New Student";
+    document.getElementById("submitBtn").textContent = "Add Student";
+    document.getElementById("cancelBtn").hidden = true;
+}
+
+document.getElementById("cancelBtn").onclick = resetForm;
+search.addEventListener("input", displayStudents);
+
+displayStudents();
+</script>
+
+</body>
+</html>
